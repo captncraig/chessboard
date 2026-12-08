@@ -65,7 +65,8 @@ packets anywhere. Squares are always ordered a1, b1 … h8.
 - App → board: `L <64 chars>` (LED colour per square: `. R P W G B Y`, lowercase = firmware-animated pulse) ·
   `B <0-255>` brightness · `Q` query · `X` identify · `M normal|raw|walk`
 - Firmware does light debouncing (2 equal scans) and owns the LEDs while disconnected. All chess logic is in the app.
-- Planned: firmware update commands, `A`/`LA` for an optional side piece slot, `L4` per-corner colours.
+- Firmware update: `U ...` lines (see `firmware/README.md`); app lines never start with `U`.
+- Planned: `A`/`LA` for an optional side piece slot, `L4` per-corner colours.
 
 ## App architecture
 
@@ -111,7 +112,10 @@ Puzzles · Settings.
 
 ## Firmware updates
 
-The laptop blocks USB to the Pico, so updates go over the air. Plan: a custom MicroPython `.uf2` with a frozen
+The laptop blocks USB to the Pico, so updates go over the air. **Basic version built** (`firmware/`, see its
+README): a plain-file loader (installed once over USB, owns BLE, `U ...` commands, safe mode) and an app in `/app`,
+updated from `ota.html` on Pages. Still to do from the full plan: freeze the loader into the `.uf2`, rollback to the
+previous app, larger BLE packets for speed, and moving the update UI into the app. Full plan: a custom MicroPython `.uf2` with a frozen
 BLE loader (flashed once from another laptop) that can't be overwritten; application `.py` files published on
 Pages under `/firmware/` with a manifest and pushed by the app over Bluetooth. Stage → verify checksums → swap,
 with automatic rollback after repeated failed starts and a safe-mode board gesture at power-on. A BLE REPL console

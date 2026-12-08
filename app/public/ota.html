@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board firmware update</title>
+<style>
+  body { font: 16px/1.4 -apple-system, system-ui, sans-serif; margin: 0; padding: 16px; background: #111; color: #eee; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  button { font: inherit; padding: 10px 14px; margin: 0 8px 8px 0; border-radius: 8px; border: 0; background: #2d6cdf; color: #fff; }
+  button:disabled { background: #444; color: #999; }
+  .row { margin: 8px 0; }
+  .muted { color: #999; }
+  progress { width: 100%; height: 18px; }
+  pre { background: #000; padding: 8px; border-radius: 6px; font-size: 12px; white-space: pre-wrap; max-height: 45vh; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Board firmware update</h1>
+<div class="row">Board: <span id="board" class="muted">not connected</span></div>
+<div class="row">Available: <span id="avail" class="muted">loading…</span></div>
+<div class="row">
+  <button id="connect">Connect</button>
+  <button id="update" disabled>Install update</button>
+  <button id="ls" disabled>List files</button>
+  <button id="reboot" disabled>Reboot</button>
+</div>
+<progress id="prog" value="0" max="1"></progress>
+<pre id="log"></pre>
+
+<script>
+// Bare-bones updater: talks the "U ..." lines of firmware/loader/ota.py over the
+// Nordic UART Service. Needs Web Bluetooth: desktop Chrome, or Bluefy on iPhone.
+const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e'
+const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e' // we write
+const TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e' // board notifies
+const PACKET = 20
+const CHUNK = 96 // file bytes per "U D" line
+
+const $ = (id) => document.getElementById(id)
+const log = (s) => { $('log').textContent += s + '\n'; $('log').scrollTop = 1e9 }
+
+let device, rx, manifest
+let buf = ''
+let waiter = null // resolves with the next "U ..." line
+const enc = new TextEncoder()
+
+function onLine(line) {
+  if (line.startsWith('U ')) {
+    if (waiter) { const w = waiter; waiter = null; w(line) }
+    else log('< ' + line)
+    return
+  }
+  log('< ' + line)
+  if (line.startsWith('I ')) $('board').textContent = line.slice(2)
+}
+
+async function send(line) {
+  const data = enc.encode(line + '\n')
+  for (let i = 0; i < data.length; i += PACKET) {
+    await rx.writeValueWithResponse(data.slice(i, i + PACKET))
+  }
+}
+
+// Send one U command and wait for its reply; throws on "U ERR".
+async function cmd(line, quiet) {
+  const reply = new Promise((resolve, reject) => {
+    waiter = resolve
+    setTimeout(() => { if (waiter === resolve) { waiter = null; reject(new Error('timeout: ' + line.slice(0, 30))) } }, 10000)
+  })
+  if (!quiet) log('> ' + line)
+  await send(line)
+  const r = await reply
+  if (!quiet || r.startsWith('U ERR')) log('< ' + r)
+  if (r.startsWith('U ERR')) throw new Error(r)
+  return r
+}
+
+function setConnected(on) {
+  for (const id of ['update', 'ls', 'reboot']) $(id).disabled = !on || (id === 'update' && !manifest)
+  $('connect').textContent = on ? 'Disconnect' : 'Connect'
+  if (!on) $('board').textContent = 'not connected'
+}
+
+$('connect').onclick = async () => {
+  if (device?.gatt.connected) { device.gatt.disconnect(); return }
+  if (!navigator.bluetooth) { log('No Web Bluetooth here. Use Bluefy on iPhone, or desktop Chrome.'); return }
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'Chessboard' }], optionalServices: [NUS] })
+    device.addEventListener('gattserverdisconnected', () => { log('disconnected'); setConnected(false) })
+    const server = await device.gatt.connect()
+    const svc = await server.getPrimaryService(NUS)
+    rx = await svc.getCharacteristic(RX)
+    const tx = await svc.getCharacteristic(TX)
+    tx.addEventListener('characteristicvaluechanged', (e) => {
+      buf += new TextDecoder().decode(e.target.value)
+      let i
+      while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) onLine(l) }
+    })
+    await tx.startNotifications()
+    log('connected to ' + device.name)
+    setConnected(true)
+    await send('Q')
+  } catch (e) { log('connect failed: ' + e.message) }
+}
+
+function b64(bytes) {
+  let s = ''
+  for (const b of bytes) s += String.fromCharCode(b)
+  return btoa(s)
+}
+
+$('update').onclick = async () => {
+  $('update').disabled = true
+  try {
+    const files = []
+    for (const f of manifest.files) {
+      const data = new Uint8Array(await (await fetch('firmware/app/' + f.path, { cache: 'no-store' })).arrayBuffer())
+      if (data.length !== f.size) throw new Error('download size mismatch for ' + f.path)
+      files.push([f, data])
+    }
+    const total = files.reduce((n, [f]) => n + f.size, 0)
+    let sent = 0
+    $('prog').max = total || 1
+    for (const [f, data] of files) {
+      await cmd(`U BEGIN ${f.path} ${f.size} ${f.sha256}`)
+      for (let i = 0; i < data.length; i += CHUNK) {
+        const part = data.slice(i, i + CHUNK)
+        await cmd('U D ' + b64(part), true)
+        sent += part.length
+        $('prog').value = sent
+      }
+      await cmd('U END')
+    }
+    await cmd('U COMMIT')
+    await cmd('U REBOOT')
+    log('Done. The board is rebooting into ' + manifest.version + '; reconnect to check.')
+  } catch (e) {
+    log('update failed: ' + e.message)
+    try { await cmd('U ABORT') } catch {}
+  }
+  $('update').disabled = !device?.gatt.connected
+}
+
+$('ls').onclick = () => cmd('U LS').catch((e) => log(e.message))
+$('reboot').onclick = () => cmd('U REBOOT').catch((e) => log(e.message))
+
+fetch('firmware/manifest.json', { cache: 'no-store' })
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json() })
+  .then((m) => {
+    manifest = m
+    const size = m.files.reduce((n, f) => n + f.size, 0)
+    $('avail').textContent = `${m.version} (${m.commit}), ${m.files.length} files, ${size} bytes`
+    setConnected(!!device?.gatt.connected)
+  })
+  .catch((e) => { $('avail').textContent = 'no manifest (' + e.message + ')' })
+</script>
+</body>
+</html>
