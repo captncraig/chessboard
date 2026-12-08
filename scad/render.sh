@@ -32,6 +32,10 @@ for i in 0 1 2 3; do
   render "border_side_$i" border.scad -D "piece=$((i + 4))"
 done
 
+for part in shell base; do
+  render "controller_$part" controller.scad -D "part=\"$part\""
+done
+
 for part in cap_light cap_dark; do
   render "$part" caps.scad -D "part=\"$part\""
 done
