@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Render every printable part into scad/out/ as colour 3MF (for printing)
+# and binary STL (for viewing on GitHub).
+#
+# Needs a recent OpenSCAD development snapshot (for --backend=manifold and lazy-union).
+#   OPENSCAD=openscad-nightly scad/render.sh
+# Override flags/formats for other versions, e.g. the 2021 release:
+#   OPENSCAD_FLAGS="" FORMATS="stl" scad/render.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+
+OPENSCAD=${OPENSCAD:-openscad}
+read -r -a FLAGS <<< "${OPENSCAD_FLAGS---backend=manifold --enable=lazy-union}"
+read -r -a FMTS <<< "${FORMATS:-3mf stl}"
+OUT=out
+mkdir -p "$OUT"
+
+render() {
+  local name=$1 file=$2; shift 2
+  for fmt in "${FMTS[@]}"; do
+    local extra=()
+    [ "$fmt" = stl ] && extra=(--export-format binstl)
+    echo "== $name.$fmt"
+    "$OPENSCAD" -q "${FLAGS[@]}" "$@" "${extra[@]}" -o "$OUT/$name.$fmt" "$file"
+  done
+}
+
+for qx in 0 1; do
+  for qy in 0 1; do
+    render "frame_q${qx}${qy}" frame.scad -D "quarter_x=$qx" -D "quarter_y=$qy"
+  done
+done
+
+for part in cap_light cap_dark plate_light plate_dark; do
+  render "$part" caps.scad -D "part=\"$part\""
+done

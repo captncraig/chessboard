@@ -1,0 +1,50 @@
+name: Render models
+
+# Renders every printable part into scad/out/ (3MF for printing, STL for viewing on GitHub)
+# and commits the results. Pushes made with GITHUB_TOKEN don't start new workflow runs,
+# so the commit can't trigger this workflow again.
+
+on:
+  push:
+    branches: [master]
+    paths: ['scad/**.scad', 'scad/render.sh', '.github/workflows/scad.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scad
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OpenSCAD nightly and fonts
+        run: |
+          wget -qO- https://files.openscad.org/OBS-Repository-Key.pub \
+            | sudo tee /etc/apt/trusted.gpg.d/obs-openscad-nightly.asc > /dev/null
+          echo "deb https://download.opensuse.org/repositories/home:/t-paul/xUbuntu_24.04/ ./" \
+            | sudo tee /etc/apt/sources.list.d/openscad.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q openscad-nightly fonts-liberation
+          openscad-nightly --version
+
+      - name: Check the notation font is installed
+        # OpenSCAD silently substitutes a missing font, which would change the notation.
+        run: fc-list | grep -q "Liberation Sans:style=Bold"
+
+      - name: Render
+        run: OPENSCAD=openscad-nightly scad/render.sh
+
+      - name: Commit rendered models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scad/out
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Render models for ${GITHUB_SHA::7}"
+          git push
