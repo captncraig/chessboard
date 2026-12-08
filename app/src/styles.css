@@ -65,6 +65,10 @@ button { font: inherit; }
 .status-text { flex: 1; color: var(--muted); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #c0504d; }
 .dot.on { background: var(--accent); }
+.dot.pending { background: var(--muted); }
+.strong { color: var(--text); font-weight: 600; }
+.title { color: #d6a85a; }
+.status-error { margin: 0 0 12px; font-size: 13px; color: #e07b78; }
 
 .actions { display: flex; flex-direction: column; gap: 12px; }
 .action {
