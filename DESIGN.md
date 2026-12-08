@@ -10,7 +10,7 @@ Live app: https://captncraig.github.io/chessboard/ (deployed from `app/` by `.gi
 | Path | What |
 |---|---|
 | `app/` | Web app: Vite + React + TypeScript, static, hash routing |
-| `scad/` | OpenSCAD models (`params.scad`, `frame.scad`, `caps.scad`, `render.sh`); `scad/out/` rendered by CI |
+| `scad/` | OpenSCAD models (`params.scad`, `frame.scad`, `border.scad`, `caps.scad`, `assembly.scad`, `render.sh`); `scad/out/` rendered by CI |
 | `.github/workflows/` | `pages.yml` deploys the app; `scad.yml` renders models on changes to `master` |
 
 ## Hardware
@@ -121,11 +121,12 @@ in the app's debug screen for quick experiments.
 
 - 45 mm squares, 3 mm walls, 20 mm border, alignment dogs at every intersection. Caps (face plate, light-blocking
   block, diffuser ring, connector hole) printed face-down, 16 per plate.
-- Frame printed in four quarters; notation bold, `text_style` inlay or raised.
-- **Next:** separate the border from the grid: border pieces printed face-down (crisp inlaid text, no supports)
-  with a skirt that doubles as the standoff rim; grid quarters get a ~2 mm-thick outer flange resting on the
-  border's shelf, located by pins and screwed from below. Border split into four L pieces offset one square from
-  the grid seams (~245 mm, fits a 256 mm bed), so each layer bridges the other's joints.
+- Frame (grid) printed in four identical quarters; its outer wall runs 3 mm past the outer square line, with a
+  2 mm flange out to 13 mm.
+- Border is separate: four L pieces in a pinwheel (245 × 155 mm, fits a 256 mm bed), seams one square from the
+  frame seams, printed face-down (inlaid notation; `text_style` inlay or raised). Its underside has a rebate for
+  the flange, with a boss per square through the flange holes; M3 screws + DIN 9021 washers from below into
+  M3×4 inserts in the bosses. A 15 mm skirt below it is the standoff rim.
 - Control pod idea: a separate box bolted across the seam at a4/a5 with USB-C and maybe the side piece slot; the
   Pico under the board inside the rim, near that edge.
 
@@ -138,13 +139,13 @@ Next, roughly in order:
 2. Firmware: sensor scan + LEDs + BLE protocol in MicroPython; check scan rate with LEDs pulsing.
 3. App: `GameView` + sync engine, tested through over-the-board play; then seek + resume, then puzzles.
 4. Firmware OTA loader and update flow.
-5. Mechanical: per-intersection insert pattern, border with shelf and rim, control pod.
+5. Mechanical: per-intersection insert pattern, control pod; print-test the frame/border joint.
 
 ## Open questions
 
 - Insert pattern per 2×4 tile (~5 screws; shared corners vs screws inside each tile).
-- How far the tile PCBs extend past the outer square lines (sets the flange and shelf).
-- Rim height (what goes underneath), control pod side, print bed size (plates assume 256 mm).
+- How far the tile PCBs extend past the outer square lines (border bosses assume ≤ 2.5 mm, `pcb_ext`).
+- Rim height (what goes underneath; `rim_h` = 15 mm for now), control pod side, print bed size (plates assume 256 mm).
 - Captures red or yellow. Whether the old `shim.scad` is still needed.
 - To test on the phone: Bluefy offline loading, screen wake lock, sign-in in Bluefy, whether lichess.org links
   open the Lichess app.
