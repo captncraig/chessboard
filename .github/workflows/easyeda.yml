@@ -1,0 +1,37 @@
+name: EasyEDA extension
+
+# Type-checks, lints and packages the EasyEDA Pro extension, and uploads the .eext
+# so it can be installed without a local build.
+
+on:
+  push:
+    branches: [master]
+    paths: ['easyeda/**', '.github/workflows/easyeda.yml']
+  pull_request:
+    paths: ['easyeda/**', '.github/workflows/easyeda.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: easyeda
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: easyeda/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx eslint src
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: easyeda-extension
+          path: easyeda/build/dist/*.eext
