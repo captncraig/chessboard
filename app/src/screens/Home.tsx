@@ -1,10 +1,13 @@
+import { useLichess } from '../lichess/account'
 import { href } from '../router'
 
-// Static for now: board and Lichess status get wired up in later increments.
+// Board status is still static: it gets wired up with the transport layer.
 const boardConnected = false
-const signedIn = false
 
 export function Home() {
+  const lichess = useLichess()
+  const signedIn = lichess.status === 'signedIn'
+
   return (
     <div className="home">
       <section className="status">
@@ -15,13 +18,7 @@ export function Home() {
             Pair board
           </a>
         </div>
-        <div className="status-row">
-          <span className={`dot ${signedIn ? 'on' : ''}`} />
-          <span className="status-text">Lichess: not signed in</span>
-          <button className="btn small" disabled>
-            Sign in
-          </button>
-        </div>
+        <LichessRow />
       </section>
 
       <nav className="actions">
@@ -30,6 +27,51 @@ export function Home() {
         <ActionButton route="puzzles" label="Puzzles" note="Coming soon" disabled />
       </nav>
     </div>
+  )
+}
+
+function LichessRow() {
+  const lichess = useLichess()
+
+  if (lichess.status === 'loading') {
+    return (
+      <div className="status-row">
+        <span className="dot pending" />
+        <span className="status-text">Lichess: checking…</span>
+      </div>
+    )
+  }
+
+  if (lichess.status === 'signedIn') {
+    const { username, title, rapid } = lichess.account
+    return (
+      <div className="status-row">
+        <span className="dot on" />
+        <span className="status-text">
+          <span className="strong">
+            {title && <span className="title">{title} </span>}
+            {username}
+          </span>
+          {rapid !== undefined && <span> · {rapid} rapid</span>}
+        </span>
+        <button className="btn small" onClick={lichess.signOut}>
+          Sign out
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="status-row">
+        <span className="dot" />
+        <span className="status-text">Lichess: not signed in</span>
+        <button className="btn small" onClick={lichess.signIn}>
+          Sign in
+        </button>
+      </div>
+      {lichess.error && <p className="status-error">{lichess.error}</p>}
+    </>
   )
 }
 
