@@ -1,12 +1,9 @@
 // Board frame: the grid of walls and alignment dogs that the tile PCBs screw to from below,
 // with a thin flange around the outside that tucks under the border (see border.scad).
-// Printed as four quarters, the right way up. They are the same part turned round, but
-// quarter_x / quarter_y still pick which one is rendered: 0 = left/bottom, 1 = right/top.
+// Printed as four quarters, the right way up. The quarters are all the same part turned round
+// (the boss holes repeat every 90 degrees), so this renders the a1 quarter: print it four times.
 
 include <params.scad>
-
-quarter_x = 0; // [0, 1]
-quarter_y = 0; // [0, 1]
 
 /* [Hidden] */
 $fn = 50;
@@ -60,9 +57,9 @@ module frame(){
 }
 
 module quarter_box(){
-    translate([quarter_x * board_size/2, quarter_y * board_size/2, -1])
+    translate([0, 0, -1])
         cube([board_size/2, board_size/2, wall_h + 2]);
 }
 
-// ================= output: one quarter =================
+// ================= output: one quarter (print four) =================
 color(dark_colour) intersection(){ frame(); quarter_box(); }
