@@ -28,6 +28,7 @@ interface ExportJob {
 // String values of EasyEDA enums. Using the literals avoids relying on the enum objects
 // being present as globals at runtime.
 const NETLIST_EASYEDA_PRO = 'EasyEDA' as ESYS_NetlistType;
+const NETLIST_JLCEDA_PRO = 'JLCEDA' as ESYS_NetlistType;
 const UNIT_MM = 'mm' as ESYS_Unit.MILLIMETER;
 const DOC_PDF = 'PDF' as ESCH_ExportDocumentFileType;
 
@@ -55,7 +56,32 @@ const JOBS: Array<ExportJob> = [
 		label: 'Netlist',
 		base: 'netlist',
 		ext: '.enet',
-		run: base => eda.pcb_ManufactureData.getNetlistFile(base, NETLIST_EASYEDA_PRO),
+		// The PCB call with the EasyEDA type returned nothing in practice, so try the
+		// variants the docs show, from the PCB first and then from the schematic.
+		run: async (base) => {
+			const attempts: Array<() => Promise<File | undefined>> = [
+				() => eda.pcb_ManufactureData.getNetlistFile(base),
+				() => eda.pcb_ManufactureData.getNetlistFile(base, NETLIST_JLCEDA_PRO),
+				() => eda.pcb_ManufactureData.getNetlistFile(base, NETLIST_EASYEDA_PRO),
+				() => eda.sch_ManufactureData.getNetlistFile(base),
+				() => eda.sch_ManufactureData.getNetlistFile(base, NETLIST_JLCEDA_PRO),
+				() => eda.sch_ManufactureData.getNetlistFile(base, NETLIST_EASYEDA_PRO),
+			];
+			let lastError: unknown;
+			for (const attempt of attempts) {
+				try {
+					const file = await attempt();
+					if (file && file.size > 0)
+						return file;
+				}
+				catch (err) {
+					lastError = err;
+				}
+			}
+			if (lastError)
+				throw lastError;
+			return undefined;
+		},
 	},
 	{
 		label: 'Schematic PDF',
