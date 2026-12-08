@@ -8,9 +8,10 @@ files for the open project and commits them to this repository in one commit:
 | `gerber.zip` | `pcb_ManufactureData.getGerberFile()`, same defaults as the editor's one-click Gerber export |
 | `bom.csv` | `pcb_ManufactureData.getBomFile()` |
 | `pick-and-place.csv` | `pcb_ManufactureData.getPickAndPlaceFile()`, millimetres |
-| `netlist.*` | `pcb_ManufactureData.getNetlistFile()`, EasyEDA Pro format |
-| `schematic.pdf` | `sch_ManufactureData.getPdfFile()`, falling back to `getExportDocumentFile()` |
+| `netlist.*` | `getNetlistFile()`, trying the PCB and then the schematic, in a few netlist formats |
+| `schematic.pdf` | `sch_ManufactureData.getPdfFile()` (or `getExportDocumentFile()`). With several schematics EasyEDA returns a zip; the extension merges it into one PDF, sorted by schematic name |
 | `project.epro2` | `sys_FileManager.getProjectFile()` |
+| `board-top.svg`, `board-bottom.svg` | Rendered from the Gerbers with [tracespace](https://github.com/tracespace/tracespace), so they show what will be fabricated. GitHub displays them inline |
 
 By default they go to `hardware/<project-name>/` on `master`. The folder is a snapshot: files in it that the
 export didn't produce are deleted in the same commit. If any export fails you're asked whether to commit the

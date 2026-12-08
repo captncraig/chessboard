@@ -17,5 +17,6 @@ export default {
 	treeShaking: true,
 	ignoreAnnotations: true,
 	define: {},
-	external: [],
+	// @tracespace/core only loads these when given file paths (Node); the extension passes File objects.
+	external: ['node:fs/promises', 'node:path'],
 } satisfies Parameters<(typeof esbuild)['build']>[0];

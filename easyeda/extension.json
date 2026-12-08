@@ -3,7 +3,7 @@
 	"uuid": "df3daea625414654927d0ad301a36e5c",
 	"displayName": "Export to GitHub",
 	"description": "Exports Gerbers, BOM, pick-and-place, netlist, schematic PDF and the project file, and commits them to a GitHub repository in one step.",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"publisher": "captncraig",
 	"engines": {
 		"eda": "^3.2.0"

@@ -4,11 +4,12 @@
  * Each export runs on its own, so one failing API (they are all marked beta by EasyEDA)
  * does not stop the rest. Failures are reported back to the user instead.
  */
+import { renderBoardSvgs, toSinglePdf } from './postprocess';
 
 export interface ExportedFile {
 	/** File name inside the export folder. */
 	name: string;
-	data: File;
+	data: Blob;
 }
 
 export interface ExportFailure {
@@ -90,13 +91,17 @@ const JOBS: Array<ExportJob> = [
 		run: async (base) => {
 			// getPdfFile is the newer API (alpha); getExportDocumentFile is the older one,
 			// deprecated since EDA v4.1. Try the new one first and fall back.
+			let file: File | undefined;
 			try {
-				const file = await eda.sch_ManufactureData.getPdfFile(base, undefined, 'All Schematic', { outputMethod: 'Merged sheet' });
-				if (file)
-					return file;
+				file = await eda.sch_ManufactureData.getPdfFile(base, undefined, 'All Schematic', { outputMethod: 'Merged sheet' });
 			}
 			catch {}
-			return eda.sch_ManufactureData.getExportDocumentFile(base, DOC_PDF, undefined, 'All Schematic', { outputMethod: 'Merged sheet' });
+			file ??= await eda.sch_ManufactureData.getExportDocumentFile(base, DOC_PDF, undefined, 'All Schematic', { outputMethod: 'Merged sheet' });
+			if (!file)
+				return undefined;
+			// With several schematics in the project EasyEDA returns a zip of PDFs; merge them.
+			const { pdf } = await toSinglePdf(file);
+			return new File([pdf], `${base}.pdf`, { type: 'application/pdf' });
 		},
 	},
 	{
@@ -136,6 +141,19 @@ export async function exportAll(onProgress?: (label: string, index: number, tota
 		}
 		catch (err) {
 			failures.push({ label: job.label, reason: describe(err) });
+		}
+	}
+
+	// Board renders, drawn from the Gerbers so they match what gets fabricated.
+	const gerber = files.find(f => f.name === 'gerber.zip');
+	if (gerber) {
+		onProgress?.('Board images', JOBS.length, JOBS.length + 1);
+		try {
+			const { top, bottom } = await renderBoardSvgs(gerber.data);
+			files.push({ name: 'board-top.svg', data: top }, { name: 'board-bottom.svg', data: bottom });
+		}
+		catch (err) {
+			failures.push({ label: 'Board images', reason: describe(err) });
 		}
 	}
 	return { files, failures };
