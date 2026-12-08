@@ -11,7 +11,6 @@ Live app: https://captncraig.github.io/chessboard/ (deployed from `app/` by `.gi
 |---|---|
 | `app/` | Web app: Vite + React + TypeScript, static, hash routing |
 | `scad/` | OpenSCAD models (`params.scad`, `frame.scad`, `caps.scad`, `render.sh`); `scad/out/` rendered by CI |
-| `main.go` | Earlier Go prototype of the Lichess board client (superseded by the app) |
 | `.github/workflows/` | `pages.yml` deploys the app; `scad.yml` renders models on changes to `master` |
 
 ## Hardware
