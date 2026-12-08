@@ -10,10 +10,11 @@ border_w   = 20;               // border width: outer edge to the edge of the pl
 board_size = sq_size*8 + 2*border_w;
 
 // alignment dogs at every grid intersection (bosses on the frame, notches in the caps)
+// The dog holes take M3x4 heat-set inserts for the tile PCBs, screwed from below.
+// They go all the way through: the screws fill them, which also stops light leaking up.
 dog_d      = 8;
 dog_hole_d = 4;
-dog_top_t  = 0.6;              // closed top over the dog holes (blocks light; bridges when printing)
-dog_hole_h = wall_h - dog_top_t;   // blind hole, open at the bottom only
+dog_hole_h = 4.5;
 
 // ---------------- cap surface (shared with the border, which is flush with it) ----------------
 gap        = 0.4;              // gap between neighbouring caps, and between outer caps and border
@@ -34,4 +35,4 @@ function is_dark(x, y) = (x + y) % 2 == 0;   // a1 is dark
 
 assert(sq_inner > 0, "half_wall too thick for sq_size");
 assert(dog_hole_d < dog_d, "dog hole wider than the dog");
-assert(dog_top_t > 0 && dog_top_t < wall_h, "dog_top_t must leave a closed top and some hole");
+assert(dog_hole_h >= wall_h, "dog holes must go through for the heat-set inserts");

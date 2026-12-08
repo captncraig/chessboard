@@ -43,6 +43,7 @@ module grid(){
 }
 
 // Note: the quarters split through the middle row/column of dogs, so those print as halves.
+// Through holes for M3x4 heat-set inserts (see params.scad).
 module dogs(){
     for (x = [0:8], y = [0:8])
         translate([border_w + x*sq_size, border_w + y*sq_size, 0]) cylinder(d = dog_d, h = wall_h);
