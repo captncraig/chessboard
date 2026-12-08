@@ -127,10 +127,11 @@ in the app's debug screen for quick experiments.
   block, diffuser ring, connector hole) printed face-down, 16 per plate.
 - Frame (grid) printed in four identical quarters; its outer wall runs 3 mm past the outer square line, with a
   2 mm flange out to 13 mm.
-- Border is separate: four L pieces in a pinwheel (245 × 155 mm, fits a 256 mm bed), seams one square from the
-  frame seams, printed face-down (inlaid notation; `text_style` inlay or raised). Its underside has a rebate for
-  the flange, with a boss per square through the flange holes; M3 screws + DIN 9021 washers from below into
-  M3×4 inserts in the bosses. A 15 mm skirt below it is the standoff rim.
+- Border is separate, split 2/4/2 per edge: four corner Ls (110 mm arms) and four 4-square sides (180 mm), seams
+  on the 2 and 6 lines, two squares from the frame seams; printed face-down (inlaid notation; `text_style` inlay
+  or raised). Its underside has a rebate for the flange, with a boss per square through the flange holes. Fixed
+  with glue (bosses as locating pins) or `fasten = "screws"`: M3 screws + DIN 9021 washers from below into M3×4
+  inserts in the bosses. A 15 mm skirt below it is the standoff rim.
 - Control pod idea: a separate box bolted across the seam at a4/a5 with USB-C and maybe the side piece slot; the
   Pico under the board inside the rim, near that edge.
 

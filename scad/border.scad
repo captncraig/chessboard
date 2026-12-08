@@ -1,11 +1,13 @@
 // Board border: the notation surround, flush with the caps, with a skirt underneath that is the
-// edge standoff (the board stands on it). The frame's flange tucks into a rebate in its underside
-// and is screwed up into bosses there (see "frame <-> border joint" in params.scad).
+// edge standoff (the board stands on it). The frame's flange tucks into a rebate in its underside,
+// where bosses drop through holes in the flange to locate it (see "frame <-> border joint" in
+// params.scad). Fix it either with screws up into inserts in the bosses, or with glue.
 //
-// Printed as four L pieces, one per corner, in a pinwheel: each takes one whole edge minus one
-// square plus the corner, so its seams sit on file/rank lines one square away from the frame's
-// quarter seams and each layer bridges the other's joints. Pick one with piece (0..3, counting
-// anticlockwise from the a1 corner).
+// Printed as eight pieces, split 2/4/2 along each edge: four corner Ls with two squares on each
+// arm, and four sides of four squares each. The seams sit on the 2 and 6 lines, two squares away
+// from the frame's quarter seams, and each side is centred over a frame seam, so each layer
+// bridges the other's joints. Pick one with piece: 0..3 are the corners, 4..7 the sides,
+// both counting anticlockwise from the a1 corner / the a-h edge.
 //
 // Inlaid notation comes out face-down (clean bed surface, no supports); raised notation face-up.
 //
@@ -14,9 +16,12 @@
 
 include <params.scad>
 
-piece = 0; // [0, 1, 2, 3]
+piece = 0; // [0:corner a1, 1:corner h1, 2:corner h8, 3:corner a8, 4:side 1st rank, 5:side h-file, 6:side 8th rank, 7:side a-file]
 
 /* [Border] */
+// screws: M3x4 heat-set insert in each boss, M3 screw and DIN 9021 washer from below.
+// glue:   the bosses are plain locating pins; glue the flange into the rebate.
+fasten       = "glue"; // [screws, glue]
 border_raise = 0;              // border top above the cap tops (0 = flush)
 rim_h        = 15;             // skirt height below the frame underside: room for the PCBs and wiring
 skirt_in     = 13;             // skirt inner face, past the outer square line
@@ -40,16 +45,20 @@ border_top = wall_h + face_t + border_raise;
 inner_lo   = border_w - gap/2;                 // border inner edge (gap/2 short of the square line)
 inner_hi   = board_size - border_w + gap/2;
 mid        = board_size/2;
-cut        = mid + sq_size;                    // where piece 0's long arm ends (a file line)
+seam       = border_w + 2*sq_size;             // corner pieces end on the 2 line
 washer_r   = 4.5;                              // DIN 9021 M3 washer under each boss screw
 
 assert(text_style == "inlay" || text_style == "raised", "text_style must be inlay or raised");
 assert(text_t > 0 && text_t < border_top, "text_t out of range");
 assert(text_weight >= 0 && text_weight < 1, "text_weight out of range");
-assert(skirt_in >= boss_off + washer_r + 0.5, "skirt too close to the boss screws");
+assert(fasten == "screws" || fasten == "glue", "fasten must be screws or glue");
+assert(piece >= 0 && piece <= 7, "piece must be 0..7");
 assert(skirt_in < border_w - 2, "skirt too thin");
-assert(pcb_ext <= boss_off - washer_r - 0.5, "PCBs reach under the boss screws: move boss_off out");
-assert(cut <= bed_size, str("border pieces are ", cut, " mm long, more than the ", bed_size, " mm bed"));
+screws = fasten == "screws";
+assert(!screws || skirt_in >= boss_off + washer_r + 0.5, "skirt too close to the boss screws");
+assert(!screws || pcb_ext <= boss_off - washer_r - 0.5, "PCBs reach under the boss screws: move boss_off out");
+assert(pcb_ext < skirt_in - 0.5, "PCBs run into the skirt");
+assert(board_size - 2*seam <= bed_size, "side pieces don't fit the bed");
 
 // ---------------- body ----------------
 module ring2d(out_from_line) difference(){
@@ -131,20 +140,22 @@ module notation_solid(cut = false){
 module border(){
     difference(){
         union(){ border_solid(); bosses(); }
-        insert_holes();
+        if (screws) insert_holes();
         border_grooves();
         if (text_style == "inlay") notation_solid(cut = true);
     }
 }
 
-// piece 0 owns the bottom edge up to the cut and the left edge below mid - sq_size;
-// the others are the same region turned round the board centre
+// piece 0 (the a1 corner) runs to the 2 line along both edges; piece 4 is the bottom edge
+// between the 2 and 6 lines. The others are the same regions turned round the board centre.
 module piece_box(){
-    translate([mid, mid]) rotate(90*piece) translate([-mid, -mid])
-        translate([0, 0, -rim_h - 1]) linear_extrude(rim_h + border_top + text_t + 2) union(){
-            square([cut, border_w + 1]);
-            square([border_w + 1, board_size - cut]);
-        }
+    translate([mid, mid]) rotate(90*(piece % 4)) translate([-mid, -mid])
+        translate([0, 0, -rim_h - 1]) linear_extrude(rim_h + border_top + text_t + 2)
+            if (piece < 4) union(){
+                square([seam, border_w + 1]);
+                square([border_w + 1, seam]);
+            } else
+                translate([seam, 0]) square([board_size - 2*seam, border_w + 1]);
 }
 
 // inlaid text prints face-down, raised text face-up
