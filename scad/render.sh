@@ -25,17 +25,13 @@ render() {
   done
 }
 
-for qx in 0 1; do
-  for qy in 0 1; do
-    render "frame_q${qx}${qy}" frame.scad -D "quarter_x=$qx" -D "quarter_y=$qy"
-  done
-done
+render frame_quarter frame.scad
 
 for i in 0 1 2 3; do
   render "border_corner_$i" border.scad -D "piece=$i"
   render "border_side_$i" border.scad -D "piece=$((i + 4))"
 done
 
-for part in cap_light cap_dark plate_light plate_dark; do
+for part in cap_light cap_dark; do
   render "$part" caps.scad -D "part=\"$part\""
 done
