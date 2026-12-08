@@ -31,6 +31,10 @@ for qx in 0 1; do
   done
 done
 
+for piece in 0 1 2 3; do
+  render "border_$piece" border.scad -D "piece=$piece"
+done
+
 for part in cap_light cap_dark plate_light plate_dark; do
   render "$part" caps.scad -D "part=\"$part\""
 done
