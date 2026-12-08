@@ -21,12 +21,40 @@ Live app: https://captncraig.github.io/chessboard/ (deployed from `app/` by `.gi
   the ADDR resistor (address = tile position). Each 4×4 frame quarter holds exactly two tiles.
 - **Piece ID:** each of the 12 piece types (colour + type) has a unique resistor, read through magnetic pin
   connectors. Pieces are lifted and set, never slid. Keep readings ratiometric (divider powered from the
-  ADC's AVDD); watch contact resistance shifting readings between bands.
+  ADC's AVDD); watch contact resistance shifting readings between bands. Values in the table below.
 - **LEDs:** NeoPixels, 4 per square (256 total), wired in an irregular order: firmware maps (square, corner) → index.
   Needs a global brightness/current cap (full white ≈ 15 A), ideally a level shifter on data, and LED power kept
   away from the sensing supply.
 - **Mounting:** tile PCBs screw from below into M3×4 heat-set inserts in the frame's dog holes (through holes;
   the screws block light).
+
+### Piece resistors
+
+Each piece's resistor sits on top of a 10k pull-down to ground, with the divider powered from the ADC's
+reference, so the reading is `4095 × 10k / (R + 10k)` on a 12-bit ADC (the same at 3.3 V or 5 V). All values are
+JLC Basic parts. Each 18-disc panel of piece bases holds 4 pawns plus 1 rook, knight, bishop, queen and king of
+one colour.
+
+| ID | Piece | Letter | Resistor | Expected reading |
+|---:|---|:-:|---:|---:|
+| 1 | Black queen | `q` | 200k | 195 |
+| 2 | Black pawn | `p` | 51k | 671 |
+| 3 | Black rook | `r` | 33k | 953 |
+| 4 | Black knight | `n` | 22k | 1280 |
+| 5 | Black king | `k` | 15k | 1638 |
+| 6 | White bishop | `B` | 12k | 1862 |
+| 7 | Black bishop | `b` | 10k | 2048 |
+| 8 | White pawn | `P` | 5.1k | 2713 |
+| 9 | White rook | `R` | 3.3k | 3080 |
+| 10 | White knight | `N` | 2.2k | 3357 |
+| 11 | White king | `K` | 1.5k | 3562 |
+| 12 | White queen | `Q` | 510 Ω | 3897 |
+| – | Empty square | `.` | – | 0 |
+| – | Shorted connector | `?` | – | ~4095 |
+
+The firmware classifies a reading by the nearest expected value, with band edges at the midpoints between
+neighbours. Readings too far from any band (to be tuned in raw mode) report `?`. The tightest gaps are
+White bishop / Black bishop (186) and White knight / White king (205).
 
 ## Board ↔ app protocol (v1)
 
