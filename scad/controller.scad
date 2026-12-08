@@ -15,7 +15,7 @@ include <params.scad>
 part = "shell"; // [shell, base]
 
 /* [Carrier PCB] */
-pcb_l      = 60;               // along the board edge
+pcb_l      = 70;               // along the board edge
 pcb_w      = 30;               // away from the board
 pcb_t      = 1.6;
 pcb_hole_d = 2.2;              // pilot holes in the standoffs for M2.5 self-tapping screws
@@ -27,13 +27,20 @@ standoff_d = 6;
 pico_l     = 51;
 pico_w     = 21;
 pico_z     = 2.5;              // Pico underside above the carrier top (soldered on pin headers)
-pico_dx    = 4;                // Pico centre from the carrier centre, along y (towards the USB end)
+pico_dx    = 9.5;              // Pico centre from the carrier centre, along y (USB end flush with the PCB)
 usb_w      = 12;               // opening for a micro-USB plug, centred on the Pico's short edge
 usb_h      = 8;
 
 /* [JST on the carrier] */
 // side-entry JST-PH 8 on the board-facing edge, pointing at the board
 jst_dx     = 0;                // centre along the edge, from the carrier centre
+
+/* [Side piece connector] */
+// round hole in the top for the side piece's connector, same size and chamfer as the caps
+slot_d     = 8.3;
+slot_ch    = 0.3;
+slot_dy    = -25;              // along the edge, from the box centre (clear of the Pico by default)
+slot_dx    = 0;                // across, from the carrier centre
 
 /* [Box] */
 wall       = 2;
@@ -60,6 +67,7 @@ usb_z   = pcb_z0 + pcb_t + pico_z + 1 + 1.5;   // micro-USB centre: Pico top + h
 assert(in_l/2 - 2*boss_in - 1 >= ctrl_screw_dy + box_screw_head_d/2, "mounting screw heads hit the corner bosses");
 assert(ctrl_screw_dy - box_screw_head_d/2 >= ctrl_cable_w/2 + abs(jst_dx), "mounting screw heads over the cable hole");
 assert(pcb_z0 + pcb_t + pico_z + 1 + 4 <= box_top - wall, "box too low for the Pico");
+assert(abs(slot_dy) + slot_d/2 <= in_l/2 - 2*boss_in, "side piece hole runs into a corner boss");
 assert(ctrl_cable_h <= pcb_z0 - box_bot + pcb_t + 4, "cable notch above the JST");
 
 // local frame (see at_ctrl in params.scad): x outward from the board edge, y along it, z as the board
@@ -82,6 +90,11 @@ module shell(){
         // mounting screws into the border
         for (s = [-1, 1]) translate([-1, s*ctrl_screw_dy, ctrl_screw_z]) rotate([0, 90, 0])
             cylinder(d = 3.4, h = wall + 2);
+        // side piece connector
+        translate([pcb_x0 + pcb_w/2 + slot_dx, slot_dy, box_top - wall - 1]) {
+            cylinder(d = slot_d, h = wall + 2);
+            translate([0, 0, wall + 1 - slot_ch]) cylinder(d1 = slot_d, d2 = slot_d + 2*slot_ch + 2*eps, h = slot_ch + eps);
+        }
         // micro-USB at the +y end
         translate([pcb_x0 + pcb_w/2, out_l/2 - wall - 1, usb_z]) rotate([-90, 0, 0])
             linear_extrude(wall + 2) offset(r = 1) offset(delta = -1) square([usb_w, usb_h], center = true);

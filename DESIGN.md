@@ -31,7 +31,7 @@ Live app: https://captncraig.github.io/chessboard/ (deployed from `app/` by `.gi
 
 Hand-built PCB with a Pico 2 W and one side-entry JST-PH 8 (S8B-PH-K-S, same part as the tiles) that plugs
 into the first tile's input. No board drawn yet; the box in `scad/controller.scad` takes its size as parameters
-(60 × 30 mm by default, M2.5 holes 3.5 mm in from each corner, Pico at the +y short end with its USB facing out,
+(70 × 30 mm by default, M2.5 holes 3.5 mm in from each corner, Pico at the +y short end with its USB facing out,
 JST centred on the board-facing long edge).
 
 Tile connector pinout (from the tile netlist, U34 in / U35 out):
@@ -177,7 +177,7 @@ in the app's debug screen for quick experiments.
   the border so it sits on the table and is flush on top. Shell (printed upside down) + base plate with the PCB
   standoffs; the JST plug and cable pass through the inner wall and a notch in the border skirt; two M3 screws from
   inside the box into inserts in the border; base held by four M3 screws into inserts. Micro-USB opening in the end
-  wall. Side piece slot not designed yet.
+  wall. Round 8.3 mm hole in the top for the side piece connector (same as the caps), over the free end of the carrier.
 
 ## Status
 
