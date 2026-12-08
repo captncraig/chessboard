@@ -47,4 +47,10 @@ jobs:
           git add scad/out
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "Render models for ${GITHUB_SHA::7}"
-          git push
+          # master may have moved on while we rendered (another merge); the renders only touch
+          # scad/out, so rebase onto it and retry rather than failing
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --rebase origin master
+          done
+          exit 1
