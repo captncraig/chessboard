@@ -27,6 +27,47 @@ Live app: https://captncraig.github.io/chessboard/ (deployed from `app/` by `.gi
 - **Mounting:** tile PCBs screw from below into M3×4 heat-set inserts in the frame's dog holes (through holes;
   the screws block light).
 
+### Controller carrier
+
+Hand-built 75 × 50 mm PCB (the current `hardware/chessbored` export): a Pico 2 W soldered flat on top (U1, USB at
+the x = 0 edge), a 5 mm pogo connector for the side piece (U2), a side-entry JST-PH 8 (U34, same part as the tiles)
+on the underside that plugs into the first tile's input, a 1000 µF bulk cap (C1) laid flat on the underside, and
+two M3 holes. `scad/controller.scad` holds these positions in the PCB's own coordinates.
+
+Tile connector pinout (from the tile netlist, U34 in / U35 out):
+
+| Pin | Signal |
+|---:|---|
+| 1 | GND |
+| 2 | SCL |
+| 3 | SDA |
+| 4 | GND |
+| 5 | LED data (NEO_IN on the input connector, DO on the output) |
+| 6 | GND |
+| 7 | +5V |
+| 8 | +5V |
+
+Pico 2 W pins:
+
+| Pico pin | Use | Notes |
+|---|---|---|
+| GP4 (I2C0 SDA) | SDA → J1-3 | 4.7k pull-up to **+5V** on the carrier (see below) |
+| GP5 (I2C0 SCL) | SCL → J1-2 | 4.7k pull-up to **+5V** |
+| GP2 | LED data → J1-5 | via ~330 Ω; each tile buffers it with an AHCT125, so 3.3 V drive is fine |
+| GP26 (ADC0) | Side piece slot | piece resistor to **3V3** (not 5 V: ADC pins aren't 5 V tolerant), 10k to GND |
+| VSYS | +5V in | through a Schottky, so USB and the board supply can both be connected |
+| GND | J1-1/4/6 | |
+
+- **I2C pull-ups go to 5 V.** The TLA2528s run DVDD from +5V and need SDA/SCL high ≥ 0.7 × DVDD = 3.5 V, which a
+  3.3 V pull-up doesn't reach. The RP2350's digital GPIOs are 5 V tolerant while the Pico is powered (not the ADC
+  pins GP26–29), so 5 V pull-ups are safe as long as the Pico and the tiles share the same supply. 4.7k to start;
+  go to 2.2k if the eight-tile bus is slow to rise.
+- **Side slot readings match the tiles.** With the divider on 3V3 (which is also the Pico's ADC reference),
+  `adc.read_u16() >> 4` gives the same 0–4095 values as the piece table below; the Pico ADC is just noisier.
+- **Current through the JST chain:** JST-PH is rated about 2 A per pin, so the two +5V pins carry ~4 A into the first
+  tile, and all LED current passes through it. Keep the firmware brightness cap under that (full white is ~15 A), or
+  feed power into the tiles some other way.
+
 ### Piece resistors
 
 Each piece's resistor sits on top of a 10k pull-down to ground, with the divider powered from the ADC's
@@ -132,8 +173,13 @@ in the app's debug screen for quick experiments.
   or raised). Its underside has a rebate for the flange, with a boss per square through the flange holes. Fixed
   with glue (bosses as locating pins) or `fasten = "screws"`: M3 screws + DIN 9021 washers from below into M3×4
   inserts in the bosses. A 15 mm skirt below it is the standoff rim.
-- Control pod idea: a separate box bolted across the seam at a4/a5 with USB-C and maybe the side piece slot; the
-  Pico under the board inside the rim, near that edge.
+- Controller box (`controller.scad`): outside the border on the a-file side, centred on the a4/a5 line, as tall as
+  the border so it sits on the table and is flush on top. The PCB top sits at the frame underside like the tiles, so
+  the pogo connector comes up flush through an 8.3 mm hole in the top; the top has a pocket over the Pico. Shell
+  (printed upside down) + base plate with the PCB standoffs; the JST plug and cable pass through the inner wall and a
+  notch in the border skirt; two M3 screws from inside the box into inserts in the border; the base and PCB are held
+  by long M3 screws through the PCB holes into posts in the shell, plus two screws by the inner wall. Micro-USB
+  opening in the end wall.
 
 ## Status
 
@@ -144,13 +190,13 @@ Next, roughly in order:
 2. Firmware: sensor scan + LEDs + BLE protocol in MicroPython; check scan rate with LEDs pulsing.
 3. App: `GameView` + sync engine, tested through over-the-board play; then seek + resume, then puzzles.
 4. Firmware OTA loader and update flow.
-5. Mechanical: per-intersection insert pattern, control pod; print-test the frame/border joint.
+5. Mechanical: per-intersection insert pattern; wire up the controller PCB; print-test the frame/border joint.
 
 ## Open questions
 
 - Insert pattern per 2×4 tile (~5 screws; shared corners vs screws inside each tile).
 - How far the tile PCBs extend past the outer square lines (border bosses assume ≤ 2.5 mm, `pcb_ext`).
-- Rim height (what goes underneath; `rim_h` = 15 mm for now), control pod side, print bed size (plates assume 256 mm).
+- Rim height (what goes underneath; `rim_h` = 15 mm for now), print bed size (plates assume 256 mm).
 - Captures red or yellow. Whether the old `shim.scad` is still needed.
 - To test on the phone: Bluefy offline loading, screen wake lock, sign-in in Bluefy, whether lichess.org links
   open the Lichess app.

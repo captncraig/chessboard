@@ -23,7 +23,6 @@ piece = 0; // [0:corner a1, 1:corner h1, 2:corner h8, 3:corner a8, 4:side 1st ra
 // glue:   the bosses are plain locating pins; glue the flange into the rebate.
 fasten       = "glue"; // [screws, glue]
 border_raise = 0;              // border top above the cap tops (0 = flush)
-rim_h        = 15;             // skirt height below the frame underside: room for the PCBs and wiring
 skirt_in     = 13;             // skirt inner face, past the outer square line
 pcb_ext      = 2;              // how far the tile PCBs reach past the outer square line
 
@@ -58,6 +57,7 @@ screws = fasten == "screws";
 assert(!screws || skirt_in >= boss_off + washer_r + 0.5, "skirt too close to the boss screws");
 assert(!screws || pcb_ext <= boss_off - washer_r - 0.5, "PCBs reach under the boss screws: move boss_off out");
 assert(pcb_ext < skirt_in - 0.5, "PCBs run into the skirt");
+assert(ctrl_insert_h <= border_w - skirt_in - 1, "controller box inserts go through the skirt");
 assert(board_size - 2*seam <= bed_size, "side pieces don't fit the bed");
 
 // ---------------- body ----------------
@@ -86,6 +86,12 @@ module border_solid(){
         // inside the skirt: PCBs and wiring
         translate([0, 0, -rim_h - 1]) linear_extrude(rim_h + 1)
             difference(){ square(board_size); ring2d(skirt_in); }
+        // controller box: cable notch through the skirt and inserts for its screws
+        at_ctrl(){
+            translate([-1, ctrl_cable_dy - ctrl_cable_w/2, -rim_h - 1]) cube([border_w, ctrl_cable_w, ctrl_cable_h + 1]);
+            for (y = ctrl_screw_ys) translate([-eps, y, ctrl_screw_z]) rotate([0, 90, 0])
+                cylinder(d = insert_d, h = ctrl_insert_h);
+        }
     }
 }
 
