@@ -51,6 +51,22 @@ module at_bosses() for (r = [0:3])
     translate([board_size/2, board_size/2]) rotate(90*r) translate([-board_size/2, -board_size/2])
         for (p = boss_points()) translate(p) children();
 
+// ---------------- skirt and controller box ----------------
+rim_h          = 15;           // skirt height below the frame underside: room for the PCBs and wiring
+
+// The controller box hangs on the outside of the border on the a-file side, centred on the a4/a5
+// line. The border's a-file side piece has a cable notch at the bottom of the skirt and two
+// horizontal M3x4 heat-set inserts for the box's screws (see controller.scad).
+ctrl_cable_w   = 22;           // cable notch: wide enough to pass the JST-PH 8 plug
+ctrl_cable_h   = rim_h - 1;    // open at the bottom, up to just under the controller PCB
+ctrl_cable_dy  = -9.433;       // notch centre along the edge, from the box centre (the PCB's JST, U34)
+ctrl_screw_ys  = [-26, 16];    // box screws along the edge, from the box centre, clear of the notch
+ctrl_screw_z   = -rim_h/2;     // screw height (z = 0 is the frame underside)
+ctrl_insert_h  = 5;
+// local frame for the box: origin on the board's outer edge at the box centre, x outward, y along
+// the edge (towards rank 8), z as the board
+module at_ctrl() translate([0, board_size/2, 0]) mirror([1, 0, 0]) children();
+
 // ---------------- colours ----------------
 dark_colour  = "#222";         // frame, dark caps, light-blocking parts
 light_colour = "white";        // light cap faces
