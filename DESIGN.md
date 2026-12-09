@@ -29,10 +29,10 @@ Live app: https://captncraig.github.io/chessboard/ (deployed from `app/` by `.gi
 
 ### Controller carrier
 
-Hand-built PCB with a Pico 2 W and one side-entry JST-PH 8 (S8B-PH-K-S, same part as the tiles) that plugs
-into the first tile's input. No board drawn yet; the box in `scad/controller.scad` takes its size as parameters
-(70 × 30 mm by default, M2.5 holes 3.5 mm in from each corner, Pico at the +y short end with its USB facing out,
-JST centred on the board-facing long edge).
+Hand-built 75 × 50 mm PCB (the current `hardware/chessbored` export): a Pico 2 W soldered flat on top (U1, USB at
+the x = 0 edge), a 5 mm pogo connector for the side piece (U2), a side-entry JST-PH 8 (U34, same part as the tiles)
+on the underside that plugs into the first tile's input, a 1000 µF bulk cap (C1) laid flat on the underside, and
+two M3 holes. `scad/controller.scad` holds these positions in the PCB's own coordinates.
 
 Tile connector pinout (from the tile netlist, U34 in / U35 out):
 
@@ -174,10 +174,12 @@ in the app's debug screen for quick experiments.
   with glue (bosses as locating pins) or `fasten = "screws"`: M3 screws + DIN 9021 washers from below into M3×4
   inserts in the bosses. A 15 mm skirt below it is the standoff rim.
 - Controller box (`controller.scad`): outside the border on the a-file side, centred on the a4/a5 line, as tall as
-  the border so it sits on the table and is flush on top. Shell (printed upside down) + base plate with the PCB
-  standoffs; the JST plug and cable pass through the inner wall and a notch in the border skirt; two M3 screws from
-  inside the box into inserts in the border; base held by four M3 screws into inserts. Micro-USB opening in the end
-  wall. Round 8.3 mm hole in the top for the side piece connector (same as the caps), over the free end of the carrier.
+  the border so it sits on the table and is flush on top. The PCB top sits at the frame underside like the tiles, so
+  the pogo connector comes up flush through an 8.3 mm hole in the top; the top has a pocket over the Pico. Shell
+  (printed upside down) + base plate with the PCB standoffs; the JST plug and cable pass through the inner wall and a
+  notch in the border skirt; two M3 screws from inside the box into inserts in the border; the base and PCB are held
+  by long M3 screws through the PCB holes into posts in the shell, plus two screws by the inner wall. Micro-USB
+  opening in the end wall.
 
 ## Status
 
@@ -188,8 +190,7 @@ Next, roughly in order:
 2. Firmware: sensor scan + LEDs + BLE protocol in MicroPython; check scan rate with LEDs pulsing.
 3. App: `GameView` + sync engine, tested through over-the-board play; then seek + resume, then puzzles.
 4. Firmware OTA loader and update flow.
-5. Mechanical: per-intersection insert pattern; draw the carrier PCB and fit the controller box to it; side piece
-   slot; print-test the frame/border joint.
+5. Mechanical: per-intersection insert pattern; wire up the controller PCB; print-test the frame/border joint.
 
 ## Open questions
 

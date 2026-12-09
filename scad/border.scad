@@ -88,8 +88,8 @@ module border_solid(){
             difference(){ square(board_size); ring2d(skirt_in); }
         // controller box: cable notch through the skirt and inserts for its screws
         at_ctrl(){
-            translate([-1, -ctrl_cable_w/2, -rim_h - 1]) cube([border_w, ctrl_cable_w, ctrl_cable_h + 1]);
-            for (s = [-1, 1]) translate([-eps, s*ctrl_screw_dy, ctrl_screw_z]) rotate([0, 90, 0])
+            translate([-1, ctrl_cable_dy - ctrl_cable_w/2, -rim_h - 1]) cube([border_w, ctrl_cable_w, ctrl_cable_h + 1]);
+            for (y = ctrl_screw_ys) translate([-eps, y, ctrl_screw_z]) rotate([0, 90, 0])
                 cylinder(d = insert_d, h = ctrl_insert_h);
         }
     }
