@@ -31,8 +31,10 @@ module flange(){
 // The outer dogs are trimmed flush with the outer wall.
 // Through holes for M3x4 heat-set inserts (see params.scad).
 module dogs(){
+    // union() matters: with lazy-union (used for the CI renders) a bare for() inside intersection()
+    // becomes 81 separate children, the intersection comes out empty and the dogs vanish
     intersection(){
-        for (x = [0:8], y = [0:8])
+        union() for (x = [0:8], y = [0:8])
             translate([border_w + x*sq_size, border_w + y*sq_size, 0]) cylinder(d = dog_d, h = wall_h);
         linear_extrude(wall_h) grid_outline(edge_wall);
     }
