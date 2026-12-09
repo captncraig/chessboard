@@ -23,7 +23,8 @@ render() {
     echo "== $name.$fmt"
     "$OPENSCAD" -q "${FLAGS[@]}" "$@" "${extra[@]}" -o "$OUT/$name.$fmt" "$file"
     # give each colour its own material and filament slot, so slicers load it in colour
-    [ "$fmt" = 3mf ] && python3 tools/color3mf.py "$OUT/$name.3mf"
+    # (an if, not "[ ] && ...": that returns 1 for stl, which ends render() and set -e stops the script)
+    if [ "$fmt" = 3mf ]; then python3 tools/color3mf.py "$OUT/$name.3mf"; fi
   done
 }
 
