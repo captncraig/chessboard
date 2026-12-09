@@ -191,7 +191,7 @@ and LED feedback itself.
   over-the-board screen, or show finished games with a link to Lichess analysis. Protocol additions (planned):
   board → app `G <id> <result|*> <uci moves>` for each stored game; app → board `GQ` list games, `GD <id>` delete,
   `GN` start a new standalone game.
-- **No clocks** in the first version (maybe later on the LEDs, or a clock in the control pod).
+- **No clocks** in the first version (maybe later on the LEDs, or a display on the controller box).
 - **Testing:** the move generator and sync are plain Python, tested on the desktop with perft counts and replayed
   board-string sequences, like the update protocol tests.
 
