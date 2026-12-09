@@ -22,6 +22,8 @@ render() {
     [ "$fmt" = stl ] && extra=(--export-format binstl)
     echo "== $name.$fmt"
     "$OPENSCAD" -q "${FLAGS[@]}" "$@" "${extra[@]}" -o "$OUT/$name.$fmt" "$file"
+    # give each colour its own material and filament slot, so slicers load it in colour
+    [ "$fmt" = 3mf ] && python3 tools/color3mf.py "$OUT/$name.3mf"
   done
 }
 

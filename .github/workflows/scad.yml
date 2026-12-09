@@ -7,7 +7,7 @@ name: Render models
 on:
   push:
     branches: [master]
-    paths: ['scad/**.scad', 'scad/render.sh', '.github/workflows/scad.yml']
+    paths: ['scad/**.scad', 'scad/render.sh', 'scad/tools/**', '.github/workflows/scad.yml']
   workflow_dispatch:
 
 permissions:
