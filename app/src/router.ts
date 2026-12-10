@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react'
 // Hash-based routing: static hosts serve index.html for "/" only, so deep
 // links like "/board" would 404 on reload. "#/board" always works.
 
-export type Route = 'home' | 'board' | 'seek' | 'otb' | 'puzzles' | 'settings'
+export type Route = 'home' | 'board' | 'games' | 'seek' | 'otb' | 'puzzles' | 'settings'
 
-const ROUTES: Route[] = ['home', 'board', 'seek', 'otb', 'puzzles', 'settings']
+const ROUTES: Route[] = ['home', 'board', 'games', 'seek', 'otb', 'puzzles', 'settings']
 
 function parse(hash: string): Route {
   const name = hash.replace(/^#\/?/, '').split(/[/?]/)[0]

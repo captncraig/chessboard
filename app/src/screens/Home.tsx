@@ -1,5 +1,7 @@
 import { useLichess } from '../lichess/account'
+import { useActiveGames } from '../lichess/games'
 import { href } from '../router'
+import { countText } from './Games'
 
 // Board status is still static: it gets wired up with the transport layer.
 const boardConnected = false
@@ -7,6 +9,14 @@ const boardConnected = false
 export function Home() {
   const lichess = useLichess()
   const signedIn = lichess.status === 'signedIn'
+  const games = useActiveGames()
+  const gamesNote = !signedIn
+    ? 'Sign in to Lichess first'
+    : games.status === 'loaded'
+      ? countText(games.games)
+      : games.status === 'error'
+        ? "Couldn't check"
+        : 'Checking…'
 
   return (
     <div className="home">
@@ -22,7 +32,8 @@ export function Home() {
       </section>
 
       <nav className="actions">
-        <ActionButton route="seek" label="Seek game" note="Sign in to Lichess first" disabled={!signedIn} />
+        <ActionButton route="games" label="Active games" note={gamesNote} disabled={!signedIn} />
+        <ActionButton route="seek" label="Seek game" note={signedIn ? "" : "Sign in to Lichess first"} disabled={!signedIn} />
         <ActionButton route="otb" label="Over the board" note="Coming soon" disabled />
         <ActionButton route="puzzles" label="Puzzles" note="Coming soon" disabled />
       </nav>
@@ -75,7 +86,7 @@ function LichessRow() {
   )
 }
 
-function ActionButton(props: { route: 'seek' | 'otb' | 'puzzles'; label: string; note: string; disabled: boolean }) {
+function ActionButton(props: { route: 'games' | 'seek' | 'otb' | 'puzzles'; label: string; note: string; disabled: boolean }) {
   if (props.disabled) {
     return (
       <div className="action disabled" aria-disabled="true">
@@ -87,6 +98,7 @@ function ActionButton(props: { route: 'seek' | 'otb' | 'puzzles'; label: string;
   return (
     <a className="action" href={href(props.route)}>
       <span className="action-label">{props.label}</span>
+      {props.note && <span className="action-note">{props.note}</span>}
     </a>
   )
 }
