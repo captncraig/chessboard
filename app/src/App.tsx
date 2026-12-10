@@ -1,10 +1,12 @@
 import { href, useRoute, type Route } from './router'
+import { Games } from './screens/Games'
 import { Home } from './screens/Home'
 import { Placeholder } from './screens/Placeholder'
 
 const TITLES: Record<Route, string> = {
   home: 'Chessboard',
   board: 'Board',
+  games: 'Active games',
   seek: 'Seek game',
   otb: 'Over the board',
   puzzles: 'Puzzles',
@@ -31,7 +33,7 @@ export function App() {
       </header>
 
       <main className="content">
-        {route === 'home' ? <Home /> : <Placeholder title={TITLES[route]} />}
+        {route === 'home' ? <Home /> : route === 'games' ? <Games /> : <Placeholder title={TITLES[route]} />}
       </main>
     </div>
   )
