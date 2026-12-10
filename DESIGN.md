@@ -149,7 +149,7 @@ king-colour convention could record results.
     When the game ends (result from the stream) or the user leaves it, the app sends `G -`.
   - The board's hello carries `game=<id>:<colour>`. On connect, if it's set, the app skips Home and reopens that
     game's stream straight away, even with nothing in `localStorage` (other phone, cleared storage).
-  - Auto-continue only when Lichess still reports the game as `started` and it's a real-time or correspondence
+  - Auto-continue only when Lichess still reports the game as `started` and it's a real-time
     game we were playing on this board. If it has finished meanwhile, show the result once and send `G -`;
     if the account doesn't match (signed in as someone else), ask instead of resuming.
   - While disconnected with a game saved, the firmware keeps scanning and shows a slow "waiting for phone" pulse
