@@ -2,7 +2,6 @@
 
 A physical chessboard that reads piece positions and lights squares, paired over Bluetooth with a
 static web app on an iPhone, for playing on Lichess (Board API), solving puzzles, and over-the-board games.
-It also plays over-the-board games on its own, with no phone (standalone mode).
 
 Live app: https://captncraig.github.io/chessboard/ (deployed from `app/` by `.github/workflows/pages.yml`)
 
@@ -106,8 +105,7 @@ packets anywhere. Squares are always ordered a1, b1 … h8.
   `PNBRQK`/`pnbrqk`, `?` unreadable, `!` tile fault) · `R <tile> <8×4 hex>` (raw mode) · `E <code> <text>`
 - App → board: `L <64 chars>` (LED colour per square: `. R P W G B Y`, lowercase = firmware-animated pulse) ·
   `B <0-255>` brightness · `Q` query · `X` identify · `M normal|raw|walk`
-- Firmware does light debouncing (2 equal scans) and owns the LEDs while disconnected. When paired, all chess logic is in the app;
-  unpaired, the firmware runs its own over-the-board game (see Standalone mode).
+- Firmware does light debouncing (2 equal scans) and owns the LEDs while disconnected. All chess logic is in the app.
 - Firmware update: `U ...` lines (see `firmware/README.md`); app lines never start with `U`.
 - Planned: `A`/`LA` for an optional side piece slot, `L4` per-corner colours.
 
@@ -164,37 +162,6 @@ Pages under `/firmware/` with a manifest and pushed by the app over Bluetooth. S
 with automatic rollback after repeated failed starts and a safe-mode board gesture at power-on. A BLE REPL console
 in the app's debug screen for quick experiments.
 
-## Standalone mode (no phone)
-
-Over-the-board play with the board alone: power it on, set up the pieces, play. The firmware does move validation
-and LED feedback itself.
-
-- **When:** whenever no app is connected. On power-on it starts (or resumes) a standalone game after a short wait
-  for a connection. When the app connects, the app takes over the LEDs; when it disconnects, standalone resumes.
-- **Chess logic in firmware:** a small MicroPython move generator (legal moves, check, castling, en passant,
-  promotion; checkmate, stalemate, 50-move, threefold, insufficient material). The same sync approach as the app:
-  for the expected position, map board strings to legal moves (terminal) and pieces-in-hand states (partial), and
-  commit a move only on a settled terminal match. Piece ID makes this exact: the board knows which piece moved and
-  what a pawn was promoted to.
-- **Starting:** the board lights the squares that don't match the start position (same guidance colours as the
-  app: wrong place purple, missing yellow). When everything matches, a green flash and White to move.
-- **During play:** lifting a piece shows its origin and legal targets; an illegal placement or wrong piece lights
-  the guidance colours until it's put back; the last move stays dimly lit; a king in check pulses red.
-- **Takeback:** physically reversing the last move undoes it (standalone only, never during a Lichess game).
-- **Ending:** checkmate / stalemate / draws detected automatically and shown with an end animation (winner's king
-  square green, loser's red; both amber for a draw). Agreed draw uses the existing both-kings-to-the-centre gesture.
-  Resigning: gesture still to be decided (tipping the king over can't be sensed; one option is lifting your king
-  off the board, then the arm/confirm flash). Setting up the start position again starts a new game.
-- **Persistence:** the current game (moves in UCI) is saved to flash after every move, so a power cut resumes it.
-  Finished games are kept (a small ring of recent games).
-- **Handover to the app:** on connect the board reports its standalone game, so the app can continue it in its
-  over-the-board screen, or show finished games with a link to Lichess analysis. Protocol additions (planned):
-  board → app `G <id> <result|*> <uci moves>` for each stored game; app → board `GQ` list games, `GD <id>` delete,
-  `GN` start a new standalone game.
-- **No clocks** in the first version (maybe later on the LEDs, or a display on the controller box).
-- **Testing:** the move generator and sync are plain Python, tested on the desktop with perft counts and replayed
-  board-string sequences, like the update protocol tests.
-
 ## Mechanical (scad/)
 
 - 45 mm squares, 3 mm walls, 20 mm border, alignment dogs at every intersection. Caps (face plate, light-blocking
@@ -222,17 +189,14 @@ Next, roughly in order:
 1. App: cache account for offline display; board transport + in-app simulator; Board debug screen.
 2. Firmware: sensor scan + LEDs + BLE protocol in MicroPython; check scan rate with LEDs pulsing.
 3. App: `GameView` + sync engine, tested through over-the-board play; then seek + resume, then puzzles.
-4. Firmware OTA loader and update flow (basic version done).
-5. Firmware standalone mode: move generator + sync engine in MicroPython, LED feedback, game storage, `G` handover.
-6. Mechanical: per-intersection insert pattern; wire up the controller PCB; print-test the frame/border joint.
+4. Firmware OTA loader and update flow.
+5. Mechanical: per-intersection insert pattern; wire up the controller PCB; print-test the frame/border joint.
 
 ## Open questions
 
 - Insert pattern per 2×4 tile (~5 screws; shared corners vs screws inside each tile).
 - How far the tile PCBs extend past the outer square lines (border bosses assume ≤ 2.5 mm, `pcb_ext`).
 - Rim height (what goes underneath; `rim_h` = 15 mm for now), print bed size (plates assume 256 mm).
-- Standalone: resign gesture; what to do on a promotion when the promoted-to piece isn't available (only one
-  queen per side, so promoting to a second queen needs a spare or a stand-in).
 - Captures red or yellow. Whether the old `shim.scad` is still needed.
 - To test on the phone: Bluefy offline loading, screen wake lock, sign-in in Bluefy, whether lichess.org links
   open the Lichess app.
