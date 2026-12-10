@@ -101,10 +101,11 @@ White bishop / Black bishop (186) and White knight / White king (205).
 Nordic UART Service over BLE, advertised as `Chessboard-XXXX`. ASCII lines ending in `\n`, split into ≤20-byte
 packets anywhere. Squares are always ordered a1, b1 … h8.
 
-- Board → app: `I v1 fw=<ver> tiles=<hexmask>` (hello) · `S <64 chars>` (state on change: `.` empty,
+- Board → app: `I v1 fw=<ver> tiles=<hexmask> [game=<lichessId>:<w|b>]` (hello) · `S <64 chars>` (state on change: `.` empty,
   `PNBRQK`/`pnbrqk`, `?` unreadable, `!` tile fault) · `R <tile> <8×4 hex>` (raw mode) · `E <code> <text>`
 - App → board: `L <64 chars>` (LED colour per square: `. R P W G B Y`, lowercase = firmware-animated pulse) ·
-  `B <0-255>` brightness · `Q` query · `X` identify · `M normal|raw|walk`
+  `B <0-255>` brightness · `Q` query · `X` identify · `M normal|raw|walk` · `G <lichessId> <w|b>` / `G -`
+  (set / clear the current game, see Resume after a disconnect)
 - Firmware does light debouncing (2 equal scans) and owns the LEDs while disconnected. All chess logic is in the app.
 - Firmware update: `U ...` lines (see `firmware/README.md`); app lines never start with `U`.
 - Planned: `A`/`LA` for an optional side piece slot, `L4` per-corner colours.
@@ -142,6 +143,21 @@ king-colour convention could record results.
   auto-declined with one chat message per game; "Claim victory" when the opponent leaves.
 - **Startup:** resume the game this app was playing; show a banner for other real-time games; ignore
   correspondence. Seek must ignore games that existed before the seek; block seeking during a real-time game.
+- **Resume after a disconnect:** the board remembers the Lichess game it's in, so a dropped connection
+  (phone locked, Bluefy killed, page reloaded, board power cut) resumes on its own:
+  - When a game starts (seek, challenge or resume), the app sends `G <id> <colour>`; the firmware saves it to flash.
+    When the game ends (result from the stream) or the user leaves it, the app sends `G -`.
+  - The board's hello carries `game=<id>:<colour>`. On connect, if it's set, the app skips Home and reopens that
+    game's stream straight away, even with nothing in `localStorage` (other phone, cleared storage).
+  - Auto-continue only when Lichess still reports the game as `started` and it's a real-time or correspondence
+    game we were playing on this board. If it has finished meanwhile, show the result once and send `G -`;
+    if the account doesn't match (signed in as someone else), ask instead of resuming.
+  - While disconnected with a game saved, the firmware keeps scanning and shows a slow "waiting for phone" pulse
+    instead of the normal idle LEDs. On reconnect the sync engine compares the board to the game: a move made
+    while disconnected is committed only if it's an exact legal terminal match and it's still our turn (same rule
+    as always); otherwise the usual guidance takes over.
+  - Takes priority over the app's own `localStorage` "last game" when the two disagree (the board is the one
+    with the pieces on it).
 - **Analysis:** link out to Lichess (game page, `/analysis/pgn/…` for over-the-board, `/training/<id>`, and
   analysis at the FEN after a wrong puzzle move). **No engine in the app**: never available during Lichess games.
 
